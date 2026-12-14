@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NOCTURN — Five Days</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#090a08;color:#e8e6dc;font-family:Georgia,'Times New Roman',serif}
+canvas{display:block;width:100%;height:100%;image-rendering:auto}.grain{position:fixed;inset:-50%;pointer-events:none;opacity:.11;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");animation:grain .18s steps(2) infinite}@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(3%,-2%)}50%{transform:translate(-2%,3%)}75%{transform:translate(2%,2%)}100%{transform:translate(-3%,-1%)}}
+#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:22px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start}.brand{letter-spacing:.32em;font-size:12px;color:#aaa;line-height:1.6}.brand b{display:block;color:#eee;font-size:15px}.daybox{text-align:right}.daybox .count{font-size:34px;color:#d9d2bf;line-height:1}.daybox .label{font-size:10px;letter-spacing:.28em;color:#888;margin-top:7px}
+#tasks{position:absolute;left:24px;top:110px;width:220px;font:13px/1.7 Arial,sans-serif;color:#aaa}#tasks .head{letter-spacing:.18em;font-size:10px;color:#777;margin-bottom:8px}#tasks div:not(.head){border-left:1px solid #555;padding-left:9px;margin:3px 0}#tasks .done{color:#777;text-decoration:line-through}.key{display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid #777;border-radius:3px;font-size:10px;line-height:1;margin-right:7px;color:#bbb}
+#prompt{position:absolute;left:50%;bottom:115px;transform:translateX(-50%);padding:8px 13px;background:rgba(8,8,7,.78);border:1px solid rgba(220,215,190,.18);font:12px Arial,sans-serif;letter-spacing:.08em;color:#ddd;opacity:0;transition:.15s}#prompt.show{opacity:1}
+#status{position:absolute;right:24px;bottom:24px;width:180px}.meter{height:4px;background:#24251f;margin:7px 0 16px}.meter i{display:block;height:100%;width:100%;background:#a6a06f;transition:.2s}.meter.red i{background:#9b3d32}.mlabel{font:9px Arial,sans-serif;letter-spacing:.18em;color:#777}
+#cross{position:absolute;width:5px;height:5px;border:1px solid rgba(230,230,210,.8);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+#cover,#ending,#win{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle at 52% 45%,rgba(75,72,60,.18),rgba(5,6,5,.94) 55%,#050605);transition:opacity .5s}#cover.hide,#ending.hide,#win.hide{opacity:0;pointer-events:none}.panel{max-width:520px;padding:40px}.overline{font:10px Arial,sans-serif;letter-spacing:.45em;color:#888}.title{font-size:64px;letter-spacing:.18em;margin:18px 0 6px;text-shadow:0 4px 22px #000}.subtitle{font-size:13px;letter-spacing:.16em;color:#aaa;margin-bottom:32px}.bodycopy{font:13px/1.8 Arial,sans-serif;color:#aaa;max-width:430px;margin:auto}.btn{pointer-events:auto;margin-top:30px;border:1px solid #777;background:rgba(15,16,13,.7);color:#eee;padding:13px 28px;font:11px Arial,sans-serif;letter-spacing:.22em;cursor:pointer}.btn:hover{background:#d4cfae;color:#111}
+#ending{background:rgba(3,3,2,.93);display:none}#ending.show{display:flex}#win{background:rgba(3,5,3,.94);display:none}#win.show{display:flex}
+#touch{display:none}.stick{position:absolute;left:18px;bottom:18px;width:118px;height:118px;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:rgba(255,255,255,.025)}.stick i{position:absolute;width:48px;height:48px;left:35px;top:35px;border-radius:50%;background:rgba(220,215,190,.18)}.touchbtn{position:absolute;right:20px;bottom:36px;width:74px;height:74px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(15,15,12,.4);color:#ddd;display:grid;place-items:center;font:10px Arial,sans-serif}
+@media(max-width:700px){.title{font-size:38px}.top{top:14px}.brand{display:none}#tasks{left:14px;top:70px;width:180px}#status{right:14px;width:125px}#touch{display:block}.daybox .count{font-size:28px}#prompt{bottom:145px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas><div class="grain"></div>
+<div id="hud"><div class="top"><div class="brand"><b>NOCTURN</b>BLACKWOOD HOUSE</div><div class="daybox"><div class="count" id="day">DAY 1</div><div class="label">NIGHTFALL 00:00</div></div></div>
+<div id="tasks"><div class="head">THIS NIGHT</div><div id="t1"><span class="key">1</span>Find master key</div><div id="t2"><span class="key">2</span>Gather 3 parts</div><div id="t3"><span class="key">3</span>Unlock the gate</div></div>
+<div id="cross"></div><div id="prompt"></div><div id="status"><div class="mlabel">STAMINA</div><div class="meter" id="stam"><i></i></div><div class="mlabel">SENSE</div><div class="meter red" id="sense"><i></i></div></div></div>
+<div id="cover"><div class="panel"><div class="overline">BLACKWOOD COUNTY · 1978</div><div class="title">NOCTURN</div><div class="subtitle">FIVE DAYS TO GET OUT</div><div class="bodycopy">Search the house for the parts to repair the gate. Find the master key. Stay quiet—and never let her catch you.</div><button class="btn" id="start">ENTER THE HOUSE</button></div></div>
+<div id="ending"><div class="panel"><div class="overline">THE HOUSE CLAIMS ANOTHER</div><div class="title" style="font-size:42px">CAUGHT</div><button class="btn" id="retry">TRY AGAIN</button></div></div>
+<div id="win"><div class="panel"><div class="overline">DAWN · FRONT GATE</div><div class="title" style="font-size:42px">YOU ESCAPED</div><div class="bodycopy">You made it beyond Blackwood House.</div><button class="btn" id="again">PLAY AGAIN</button></div></div>
+<div id="touch"><div class="stick" id="stick"><i id="knob"></i></div><div class="touchbtn" id="act">ACT</div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={},touchMove={x:0,y:0};let playing=false,won=false,ending=false,day=1,last=0,time=0,shake=0;
+const player={x:0,y:5,a:0,stamina:100,hiding:false,parts:0,hasKey:false};
+const house={w:34,d:28};
+const walls=[[-17,-14,34,1],[-17,13,34,1],[-17,-14,1,27],[16,-14,1,27],[-17,-4,11,1],[-17,5,10,1],[5,-14,1,10],[5,5,1,9],[-6,-4,1,9],[5,-4,8,1],[13,-4,1,8],[13,4,4,1],[-6,5,1,9]];
+const items=[{x:-13,y:-10,t:'key',got:false,name:'MASTER KEY'},{x:10,y:-10,t:'part',got:false,name:'Gate wire'},{x:-12,y:9,t:'part',got:false,name:'Gate spring'},{x:11,y:9,t:'part',got:false,name:'Gate fuse'}];
+const hide=[{x:-14,y:-11,r:1.4},{x:-14,y:8,r:1.4},{x:14,y:-11,r:1.4},{x:14,y:8,r:1.4}];
+let enemy={x:13,y:-9,a:2.8,alert:0,stuck:0};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')act()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let touchId=null;
+stick.addEventListener('touchstart',e=>{touchId=e.changedTouches[0].identifier},{passive:true});
+stick.addEventListener('touchmove',e=>{
+  for(const t of e.touches){
+    if(t.identifier===touchId){
+      const r=stick.getBoundingClientRect();
+      const dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2);
+      const l=Math.hypot(dx,dy)||1,m=Math.min(35,l);
+      touchMove.x=dx/l*Math.min(1,l/35);touchMove.y=dy/l*Math.min(1,l/35);
+      knob.style.transform=`translate(${dx/l*m}px,${dy/l*m}px)`;
+    }
+  }
+},{passive:true});
+stick.addEventListener('touchend',()=>{touchId=null;touchMove.x=touchMove.y=0;knob.style.transform='translate(0,0)'},{passive:true});
+document.getElementById('act').addEventListener('touchstart',e=>{e.preventDefault();act()},{passive:false});
+function blocked(x,y){if(x<-16||x>16||y<-13||y>13)return true;for(const w of walls)if(x>w[0]&&x<w[0]+w[2]&&y>w[1]&&y<w[1]+w[3])return true;return false}
+function act(){if(!playing||ending||won)return;if(player.hiding){player.hiding=false;return}for(const h of hide)if(Math.hypot(player.x-h.x,player.y-h.y)<2){player.hiding=true;return}for(const i of items)if(!i.got&&Math.hypot(player.x-i.x,player.y-i.y)<1.7){i.got=true;if(i.t==='key'){player.hasKey=true;document.getElementById('t1').className='done'}else{player.parts++;if(player.parts>=3)document.getElementById('t2').className='done'} return}if(player.x>14&&player.y>10){if(player.hasKey&&player.parts>=3){win() }}}
+function start(){document.getElementById('cover').classList.add('hide');playing=true;last=performance.now();requestAnimationFrame(loop)}
+document.getElementById('start').onclick=start;document.getElementById('retry').onclick=()=>location.reload();document.getElementById('again').onclick=()=>location.reload();
+function lose(){playing=false;ending=true;document.getElementById('ending').classList.add('show')}function win(){won=true;playing=false;document.getElementById('win').classList.add('show')}
+function moveEntity(dt){let forward=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0);let side=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);if(touchMove.y||touchMove.x){forward=-touchMove.y;side=touchMove.x}let run=(keys['shift']&&player.stamina>5)||(touchMove.y<-.8&&player.stamina>5);let sp=run?3.8:2.25;if(forward||side){if(player.hiding)return;let sa=Math.atan2(forward,side);let ang=player.a+Math.PI/2-sa;let dx=(Math.sin(player.a)*forward+Math.cos(player.a)*side)*sp*dt,dy=(-Math.cos(player.a)*forward+Math.sin(player.a)*side)*sp*dt;if(!blocked(player.x+dx,player.y))player.x+=dx;if(!blocked(player.x,player.y+dy))player.y+=dy;if(run)player.stamina-=20*dt}else player.stamina=Math.min(100,player.stamina+10*dt);player.stamina=Math.min(100,player.stamina)}
+function update(dt){time+=dt;moveEntity(dt);if(keys['q']||keys['e'])player.a+=(keys['e']?1:-1)*dt*1.7;else if(!('ontouchstart' in window)){/* mouse look handled below */}
+// enemy behavior
+let dist=Math.hypot(player.x-enemy.x,player.y-enemy.y),seeing=!player.hiding&&dist<8&&Math.abs(((Math.atan2(player.y-enemy.y,player.x-enemy.x)-enemy.a+Math.PI*3)%(Math.PI*2))-Math.PI)<1.15;
+if(seeing){enemy.alert=Math.min(100,enemy.alert+35*dt)}else enemy.alert=Math.max(0,enemy.alert-10*dt);
+let targetA;if(enemy.alert>18||dist<4){targetA=Math.atan2(player.y-enemy.y,player.x-enemy.x)}else{targetA=enemy.a+Math.sin(time*.31)*.006}
+let da=((targetA-enemy.a+Math.PI*3)%(Math.PI*2))-Math.PI;enemy.a+=da*Math.min(1,dt*1.5);let speed=enemy.alert>18?1.65:.72,ex=Math.cos(enemy.a)*speed*dt,ey=Math.sin(enemy.a)*speed*dt;if(!blocked(enemy.x+ex,enemy.y))enemy.x+=ex;else enemy.stuck+=dt;if(!blocked(enemy.x,enemy.y+ey))enemy.y+=ey;else enemy.stuck+=dt;if(enemy.stuck>.8){enemy.a+=Math.PI*.7;enemy.stuck=0}
+if(dist<.75&&!player.hiding){shake=1;lose()}let sense=Math.max(0,100-(dist*8));document.getElementById('sense').firstChild.style.width=sense+'%';document.getElementById('stam').firstChild.style.width=player.stamina+'%';
+let near=null;for(const i of items)if(!i.got&&Math.hypot(player.x-i.x,player.y-i.y)<1.8)near=i.name;for(const h of hide)if(Math.hypot(player.x-h.x,player.y-h.y)<1.8&&!player.hiding)near='HIDE';if(player.hiding)near='LEAVE HIDING PLACE';if(player.x>14&&player.y>10)near=player.hasKey&&player.parts>=3?'UNLOCK GATE':'GATE · NEED 3 PARTS';document.getElementById('prompt').textContent=near?`E  ${near}`:'';document.getElementById('prompt').classList.toggle('show',!!near)
+}
+function project(wx,wy){let dx=wx-player.x,dy=wy-player.y,rx=Math.cos(-player.a)*dx-Math.sin(-player.a)*dy,ry=Math.sin(-player.a)*dx+Math.cos(-player.a)*dy;let f=H*.75,depth=ry,sz=f/depth;return{x:W/2+rx*sz,y:H*.48-f/depth*.1,sz,depth,rx,ry}}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function draw(){ctx.fillStyle='#090b09';ctx.fillRect(0,0,W,H);let horizon=H*.5;ctx.fillStyle='#11150f';ctx.fillRect(0,horizon,W,H-horizon);ctx.fillStyle='#090a08';ctx.fillRect(0,0,W,horizon);
+// floor/ceiling grid
+ctx.strokeStyle='rgba(95,95,75,.11)';for(let i=-16;i<=16;i++){let a=project(i,-13),b=project(i,13);line(a.x,a.y,b.x,b.y)}for(let i=-13;i<=13;i++){let a=project(-17,i),b=project(17,i);line(a.x,a.y,b.x,b.y)}
+// wall segments, painterly projection
+let seg=[];for(const w of walls){let cx=w[0]+w[2]/2,cy=w[1]+w[3]/2;let p=project(cx,cy);if(p.depth>.3)seg.push({p,w,depth:p.depth})}seg.sort((a,b)=>b.depth-a.depth);for(const s of seg){let w=s.w,a=project(w[0],w[1]),b=project(w[0]+w[2],w[1]+w[3]);let pad=Math.min(80,s.p.sz*.2);ctx.fillStyle='rgba(39,42,34,.96)';ctx.strokeStyle='#171912';ctx.lineWidth=2;ctx.fillRect(Math.min(a.x,b.x)-1,a.y-Math.min(180,a.sz*8),Math.abs(b.x-a.x)+2,Math.abs(b.y-a.y)+Math.min(220,a.sz*8));ctx.strokeRect(Math.min(a.x,b.x)-1,a.y-Math.min(180,a.sz*8),Math.abs(b.x-a.x)+2,Math.abs(b.y-a.y)+Math.min(220,a.sz*8))}
+// items and hiding wardrobes
+for(const h of hide){let p=project(h.x,h.y);if(p.depth>.5&&p.depth<22){ctx.fillStyle='#171711';ctx.fillRect(p.x-p.sz*.55,p.y-p.sz*1.1,p.sz*1.1,p.sz*2);ctx.strokeStyle='#3b3a2d';ctx.strokeRect(p.x-p.sz*.55,p.y-p.sz*1.1,p.sz*1.1,p.sz*2)}}
+for(const i of items){if(i.got)continue;let p=project(i.x,i.y);if(p.depth>.5&&p.depth<20){ctx.fillStyle=i.t==='key'?'#c0ad70':'#9a9a7d';ctx.beginPath();ctx.arc(p.x,p.y,p.sz*.18,0,7);ctx.fill();ctx.fillStyle='rgba(210,190,110,.12)';ctx.beginPath();ctx.arc(p.x,p.y,p.sz*.35,0,7);ctx.fill()}}
+// enemy
+let ep=project(enemy.x,enemy.y);if(ep.depth>.5&&ep.depth<25){let s=ep.sz*.32;ctx.save();ctx.translate(ep.x,ep.y-s*.3);ctx.fillStyle='#0b0c0a';ctx.beginPath();ctx.moveTo(-s*.45,-s*.8);ctx.quadraticCurveTo(-s*.8,s*.7,-s*.55,s*1.6);ctx.lineTo(s*.55,s*1.6);ctx.quadraticCurveTo(s*.8,s*.7,s*.45,-s*.8);ctx.fill();ctx.fillStyle='#b9b3a1';ctx.beginPath();ctx.ellipse(0,-s*.95,s*.36,s*.48,0,0,7);ctx.fill();ctx.fillStyle='#171710';ctx.beginPath();ctx.arc(-s*.12,-s*.98,s*.06,0,7);ctx.arc(s*.12,-s*.98,s*.06,0,7);ctx.fill();ctx.restore()}
+// gate in last segment
+let gp=project(15.5,12.2);if(gp.depth>0&&gp.depth<25){ctx.strokeStyle='#5d604f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(gp.x-gp.sz*.8,gp.y-gp.sz*2);ctx.lineTo(gp.x-gp.sz*.8,gp.y+gp.sz*1.2);ctx.moveTo(gp.x+gp.sz*.8,gp.y-gp.sz*2);ctx.lineTo(gp.x+gp.sz*.8,gp.y+gp.sz*1.2);ctx.stroke()}
+// flashlight cone
+ctx.save();ctx.globalCompositeOperation='destination-out';ctx.beginPath();ctx.moveTo(W/2,H*.55);ctx.lineTo(W*.18,0);ctx.lineTo(W*.82,0);ctx.closePath();ctx.fillStyle='rgba(0,0,0,.72)';ctx.fill();ctx.restore();let vign=ctx.createRadialGradient(W/2,H*.5,H*.05,W/2,H*.5,H*.72);vign.addColorStop(.25,'rgba(0,0,0,0)');vign.addColorStop(1,'rgba(0,0,0,.82)');ctx.fillStyle=vign;ctx.fillRect(0,0,W,H);if(shake){ctx.translate((Math.random()-.5)*12,(Math.random()-.5)*12);shake*=.85}}
+// mouse look
+canvas.addEventListener('mousemove',e=>{if(playing&&e.pointerType!=='touch')player.a+=(e.movementX||0)*.002});
+function loop(t){if(!playing)return;let dt=Math.min(.04,(t-last)/1000);last=t;update(dt);draw();if(ending)return;requestAnimationFrame(loop)}
+</script>
+</body>
+</html>
